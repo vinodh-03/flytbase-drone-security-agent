@@ -1,64 +1,48 @@
 # System Architecture — Drone Security Analyst Agent
 
 ## 1. Architecture Overview
-
-The system follows a modular pipeline that combines simulated drone telemetry, video-frame processing, visual analysis, context management, event indexing and security alert generation.
+The prototype combines video-frame extraction, simulated telemetry, optional visual captioning, context aggregation, SQLite indexing and rule-based security alerts.
 
 ## 2. Data Ingestion
-
-The prototype accepts:
-- Simulated drone telemetry containing timestamps, position and altitude.
-- Video input containing property surveillance footage.
+The app accepts MP4, MOV and AVI uploads, a built-in sample scenario, and simulated telemetry containing timestamps, coordinates, altitude and location. It does not receive a live drone telemetry stream.
 
 ## 3. Video Processing
-
-OpenCV extracts frames from the input video at configurable intervals. Each frame receives a timestamp and a unique identifier.
+OpenCV reads uploaded video and extracts one frame at a configurable interval. Each frame receives a frame number and a timestamp relative to the video.
 
 ## 4. Visual Analysis
+When enabled, Hugging Face Transformers loads the pretrained Salesforce/blip-image-captioning-base image-to-text pipeline. BLIP generates a natural-language caption for each extracted frame; Pillow handles image objects. When BLIP is disabled, the app stores a placeholder description. The built-in sample scenario uses predefined descriptions and does not run visual inference.
 
-A Vision-Language Model (BLIP) generates natural-language descriptions of extracted frames.
+## 5. Telemetry
+The telemetry module supplies simulated latitude, longitude, altitude and location. For uploaded video frames, the current implementation generates sample telemetry; it is not synchronized with a real drone.
 
-The descriptions are used to identify relevant objects and activities for subsequent processing.
+## 6. Context Management
+The context manager aggregates descriptions, counts person and vehicle-related mentions, counts locations and records first/last timestamps.
 
-## 5. Context Management
+## 7. Frame Indexing and Storage
+SQLite stores frame identifiers, timestamps, frame numbers, descriptions, telemetry JSON and alert records. Uniqueness constraints prevent exact duplicate frame and alert records. Search uses SQL text matching against descriptions, telemetry and timestamps; it is not semantic search.
 
-The context manager combines frame descriptions with telemetry and previously detected events. This helps the agent interpret activities across multiple frames instead of treating every frame independently.
+## 8. Security Analyst Logic
+The Python rule engine applies deterministic rules:
+- A person mentioned near the main gate in at least two late-night frames can trigger a HIGH possible-loitering alert.
+- Repeated vehicle-related mentions can trigger a MEDIUM vehicle-activity alert.
 
-## 6. Frame Indexing and Storage
-
-SQLite stores:
-- Frame identifiers.
-- Timestamps.
-- Frame descriptions.
-- Detected objects.
-- Associated telemetry.
-- Security events and alerts.
-
-The indexed records can be queried by timestamp or object.
-
-## 7. Security Analyst Agent
-
-LangChain will coordinate the context-aware analysis workflow. The agent will use stored event context and predefined security rules to identify potentially suspicious activities.
-
-## 8. Alert Generation
-
-The alert engine evaluates events against configurable rules.
-
-Example:
-A person detected near the main gate during late-night hours can trigger a security alert.
+LangChain Core RunnableLambda wraps the analysis function when available. The prototype does not call an external chat LLM; alert decisions come from Python rules.
 
 ## 9. Dashboard
+Streamlit provides video upload, frame interval settings, optional BLIP configuration, sample scenario execution, indexed-frame search and alert review. Pandas displays tabular records.
 
-Streamlit provides an interface to:
-- View analyzed frames.
-- Review detected objects.
-- Search historical events.
-- Monitor security alerts.
+## 10. Deployment and Continuous Integration
+GitHub stores source code and documentation. GitHub Actions runs pytest on pushes and pull requests targeting main. Render hosts the Python 3 Web Service, installs dependencies from requirements.txt and starts Streamlit bound to 0.0.0.0 using Render's $PORT.
 
-## 10. Data Flow
+Render was selected because the app needs a running Python server. A static-site host cannot execute the Streamlit/Python backend as-is. The Free instance may spin down after inactivity.
 
-Telemetry and video input are ingested independently. Video frames are extracted and analyzed by the VLM. Their descriptions are combined with telemetry and event history. The resulting context is indexed in SQLite and passed to the security agent. The alert engine evaluates relevant events and displays results through the dashboard.
+## 11. Data Flow
+Video or sample input enters Streamlit. OpenCV extracts uploaded-video frames. Optional BLIP captions them. Simulated telemetry is attached. SQLite stores the records. The context manager aggregates them, and the rule engine evaluates them to create alerts shown in the dashboard.
 
-## 11. Prototype Limitations
-
-The initial prototype uses simulated telemetry and a supplied video file. It does not connect to a physical drone or provide certified real-world security monitoring.
+## 12. Prototype Limitations
+- Sample descriptions and telemetry are simulated.
+- BLIP upload analysis needs separate real-video validation and may be memory-intensive on a small hosting instance.
+- Search is keyword-based and does not understand synonyms.
+- Alerts are deterministic rule-based outputs, not LLM-generated conclusions.
+- SQLite data on Render may not be durable across service replacement or filesystem resets without persistent storage.
+- The prototype does not connect to or control a physical drone and is not certified for real-world security monitoring.
