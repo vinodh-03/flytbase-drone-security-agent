@@ -1,0 +1,10 @@
+streamlit
+opencv-python-headless
+transformers
+torch
+Pillow
+pandas
+numpy
+langchain
+langchain-core
+pytest
