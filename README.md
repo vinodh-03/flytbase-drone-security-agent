@@ -96,5 +96,5 @@ requirements.txt        Python dependencies
 .github/workflows/      GitHub Actions workflow
 ```
 
-## Project Status
-The prototype is deployed on Render. GitHub Actions tests have passed. The sample scenario, alerts and basic indexed-frame search have been manually checked. The optional BLIP video-analysis path remains to be validated with a short test video.
+## Current Development Stage
+**Step 12 — Final validation and documentation (in progress).** The Render deployment is live, GitHub Actions tests have passed, and the sample scenario, alert display, person search and truck search have been manually checked. The next validation task is to upload a short real video, verify OpenCV frame extraction, and separately test BLIP caption generation in the deployed environment. See [Project Progress](docs/PROJECT_PROGRESS.md) for the milestone-by-milestone status.
