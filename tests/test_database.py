@@ -21,10 +21,13 @@ def test_frame_is_saved_and_searchable(tmp_path):
     assert "blue pickup truck" in matches[0]["description"]
 
 
-def test_alert_is_saved(tmp_path):
+def test_identical_alerts_are_not_duplicated(tmp_path):
     database = DroneDatabase(tmp_path / "test.db")
     database.initialize()
-    database.add_alert("HIGH", "Possible loitering near main gate.", "2026-12-02 23:58:00")
+    alert = ("HIGH", "Possible loitering near main gate.", "2026-12-02 23:58:00")
+
+    database.add_alert(*alert)
+    database.add_alert(*alert)
 
     alerts = database.get_alerts()
     assert len(alerts) == 1
