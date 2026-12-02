@@ -1,4 +1,5 @@
 from datetime import datetime
+import json
 import tempfile
 from pathlib import Path
 
@@ -27,8 +28,8 @@ with st.sidebar:
     use_blip = st.checkbox("Generate descriptions with BLIP (downloads model on first use)", value=False)
     st.caption("For a quick demonstration, use the supplied sample descriptions below. Enable BLIP to analyze uploaded video frames with an image-captioning model.")
 
-tab_video, tab_demo, tab_search, tab_alerts = st.tabs(
-    ["Video analysis", "Sample scenario", "Search frame index", "Alerts"]
+tab_video, tab_demo, tab_import, tab_search, tab_alerts = st.tabs(
+    ["Video analysis", "Sample scenario", "Import BLIP results", "Search frame index", "Alerts"]
 )
 
 with tab_video:
@@ -91,6 +92,58 @@ with tab_demo:
             for alert in result["alerts"]:
                 st.warning(f'{alert["severity"]}: {alert["message"]}')
         else:
+            st.info("No rule-based alerts were generated for the indexed frames.")
+
+
+with tab_import:
+    st.subheader("Import genuine BLIP captions")
+    st.write(
+        "Upload the JSON export created by the BLIP Colab notebook. "
+        "Each record contains a real model-generated caption and its video timestamp."
+    )
+    caption_file = st.file_uploader("Upload BLIP results (.json)", type=["json"], key="blip_json")
+    if caption_file and st.button("Import BLIP captions", type="primary"):
+        try:
+            payload = json.load(caption_file)
+            records = payload.get("frames", []) if isinstance(payload, dict) else payload
+            if not records:
+                st.warning("The JSON file contains no frame records.")
+            else:
+                imported = 0
+                model_name = payload.get("model", "Unspecified model") if isinstance(payload, dict) else "Unspecified model"
+                for record in records:
+                    description = str(record.get("caption", "")).strip()
+                    if not description:
+                        continue
+                    telemetry = record.get("telemetry") or {
+                        "location": "Unknown (not provided by imported video)",
+                        "altitude_m": None,
+                        "latitude": None,
+                        "longitude": None,
+                    }
+                    db.add_frame(
+                        timestamp=str(record.get("timestamp", "")),
+                        frame_number=int(record.get("frame_number", imported)),
+                        description=description,
+                        telemetry=telemetry,
+                    )
+                    imported += 1
+                st.success(f"Imported {imported} BLIP-captioned frames.")
+                st.caption(f"Caption model recorded in export: {model_name}")
+                st.info("These captions can now be searched and included in context analysis. Telemetry remains simulated unless supplied in the export.")
+        except (json.JSONDecodeError, TypeError, ValueError, AttributeError) as exc:
+            st.error(f"Could not import BLIP results: {exc}")
+
+    if st.button("Analyze imported BLIP frames"):
+        rows = db.get_recent_frames(limit=100)
+        context = build_event_context(rows)
+        result = analyze_context(context)
+        for alert in result["alerts"]:
+            db.add_alert(alert["severity"], alert["message"], alert["timestamp"])
+        st.write(result["summary"])
+        for alert in result["alerts"]:
+            st.warning(f'{alert["severity"]}: {alert["message"]}')
+        if not result["alerts"]:
             st.info("No rule-based alerts were generated for the indexed frames.")
 
 with tab_search:
