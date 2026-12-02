@@ -33,6 +33,18 @@ class DroneDatabase:
                 )
             """)
             connection.execute("CREATE INDEX IF NOT EXISTS idx_frames_timestamp ON frames(timestamp)")
+            # Remove exact duplicate frames left by repeated sample-scenario clicks.
+            connection.execute("""
+                DELETE FROM frames
+                WHERE id NOT IN (
+                    SELECT MIN(id) FROM frames
+                    GROUP BY timestamp, frame_number, description, telemetry_json
+                )
+            """)
+            connection.execute("""
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_frames_unique
+                ON frames(timestamp, frame_number, description, telemetry_json)
+            """)
             # Keep one copy of any identical legacy alerts before enforcing uniqueness.
             connection.execute("""
                 DELETE FROM alerts
@@ -49,7 +61,9 @@ class DroneDatabase:
     def add_frame(self, timestamp: str, frame_number: int, description: str, telemetry: dict):
         with self._connect() as connection:
             connection.execute(
-                "INSERT INTO frames(timestamp, frame_number, description, telemetry_json) VALUES (?, ?, ?, ?)",
+                """INSERT OR IGNORE INTO frames
+                   (timestamp, frame_number, description, telemetry_json)
+                   VALUES (?, ?, ?, ?)""",
                 (timestamp, frame_number, description, json.dumps(telemetry)),
             )
 
