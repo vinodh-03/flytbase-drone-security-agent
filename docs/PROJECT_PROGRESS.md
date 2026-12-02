@@ -2,9 +2,9 @@
 
 ## Current Stage
 
-**Current stage: Cloud deployment completed; prototype integration testing and documentation are in progress.**
+**Current stage: Functional prototype validation completed; final report and submission preparation remain.**
 
-The application has been deployed as a Render Web Service and is accessible through its hosted URL. The core sample-scenario workflow has been exercised in the browser. The project is not yet at final end-to-end validation because the optional BLIP analysis of a real uploaded video still needs to be tested.
+The Render Web Service is live. The Colab BLIP inference workflow has generated real captions from sampled frames of a user-provided MP4, and the resulting JSON was imported into the deployed dashboard. Frame search, context aggregation and rule-based alerts were manually verified.
 
 ## Development Milestones
 
@@ -12,40 +12,39 @@ The application has been deployed as a Render Web Service and is accessible thro
 |---|---|---|---|
 | 1 | Define the problem, requirements and prototype scope | Completed | Feature specification and project requirements are documented |
 | 2 | Set up the GitHub repository and project structure | Completed | Source code, tests and documentation are committed |
-| 3 | Build the Streamlit dashboard | Completed | Video analysis, sample scenario, frame search and alerts tabs are available |
-| 4 | Implement video frame extraction | Implemented; real-video validation pending | OpenCV extraction code is present; a real sample video still needs to be tested end to end |
-| 5 | Add optional image captioning | Implemented; validation pending | BLIP captioning path is present and optional; model download/inference has not yet been confirmed in the deployed environment |
+| 3 | Build the Streamlit dashboard | Completed | Video analysis, sample scenario, BLIP import, frame search and alerts tabs are available |
+| 4 | Implement video frame extraction | Implemented | OpenCV extraction code is present; sampled frames from a real MP4 were processed in Colab |
+| 5 | Add image captioning | Validated in Colab | Salesforce BLIP base model loaded on an NVIDIA T4 GPU and generated captions for sampled video frames |
 | 6 | Add simulated telemetry and SQLite storage | Completed for prototype | Frame and alert records are stored locally in SQLite |
-| 7 | Implement context aggregation and security rules | Completed for prototype | Late-night person-near-gate and repeated-vehicle rules are implemented |
-| 8 | Add frame search and alert review | Manually checked | Person search returned matching frame records; truck search returned matching truck descriptions; alert table displayed generated alerts |
-| 9 | Add duplicate prevention | Implemented | Database uniqueness constraints and insert-ignore behavior prevent identical frame and alert records from being inserted repeatedly |
-| 10 | Configure automated tests | Completed | GitHub Actions Python test workflow passed |
+| 7 | Implement context aggregation and security rules | Manually validated | Context summary and HIGH/MEDIUM rules were exercised in the deployed app |
+| 8 | Add frame search and alert review | Manually validated | `bike` returned two BLIP-captioned frames; `bus` returned one; alert table displayed two alerts |
+| 9 | Add duplicate prevention | Implemented | Database uniqueness constraints and insert-ignore behavior prevent exact duplicate records |
+| 10 | Configure automated tests | Completed | Latest GitHub Actions Python tests workflow completed successfully for commit e49d220 |
 | 11 | Deploy the app to Render | Completed | Render Web Service is Live and the hosted dashboard opens in a browser |
-| 12 | Complete documentation and final validation | In progress | README, architecture and technology/deployment documentation updated; real-video/BLIP test and final demonstration checklist remain |
+| 12 | Complete documentation and final validation | In progress | Real BLIP output imported and tested; report screenshots and final submission checklist remain |
 
-## What Has Been Verified So Far
+## What Has Been Verified
 
 - The Render-hosted Streamlit dashboard opens successfully.
-- The sample scenario can be loaded and analyzed.
-- The application displays the generated HIGH and MEDIUM security alerts.
-- Searching for person returns matching indexed frames.
-- Searching for truck returns the sample truck records.
-- Searching for vehicle does not automatically return truck records because the current search is keyword-based, not synonym-aware.
-- The GitHub Actions Python test workflow has passed.
-- Repeated sample runs led to duplicate-prevention improvements in the database layer.
+- A user-provided MP4 was processed in Colab; OpenCV sampled frames and BLIP generated three captions.
+- The model used was `Salesforce/blip-image-captioning-base`, running with CUDA on an NVIDIA T4 GPU.
+- The generated JSON was imported through the Render app's Import BLIP results tab.
+- The frame index displayed all three captions with their frame numbers and timestamps.
+- Searching for `bike` returned two matching records.
+- Searching for `bus` returned one matching record.
+- The built-in sample scenario added five simulated frames.
+- Context analysis reviewed eight indexed frames and reported three person mentions and four vehicle mentions.
+- The sample rule engine generated a HIGH possible-loitering alert and a MEDIUM repeated-vehicle-activity alert.
+- The latest GitHub Actions Python tests workflow completed successfully for commit e49d220.
 
-## What We Are Doing Now
+## Remaining Work Before Submission
 
-We are at **Step 12: final validation and documentation**. The next practical test is to upload a short MP4/MOV/AVI clip, confirm OpenCV extracts frames, then enable BLIP and check whether image captions are generated successfully in the deployed Render environment.
+1. Capture and label final screenshots from the real Render application and Colab notebook.
+2. Prepare the final report, including architecture, model selection rationale, test results, assumptions and limitations.
+3. Prepare the required screen-recording demonstration with voiceover.
+4. Confirm repository access and assignment submission instructions.
+5. Clearly explain that BLIP inference currently runs in Colab and is imported as a JSON batch; Render Free cannot host the BLIP model due to its 512 MiB memory limit.
 
-## Remaining Work Before Calling the Prototype Complete
+## Scope and Limitations
 
-1. Test a short real video upload with BLIP disabled to validate frame extraction and storage.
-2. Test BLIP-enabled caption generation separately; note any model download, memory or deployment limitations.
-3. Review whether the generated descriptions are useful and whether the security rules produce sensible alerts for the test footage.
-4. Capture final screenshots and prepare a concise demonstration script.
-5. If the prototype is to be used beyond a demo, configure durable storage for SQLite data or migrate to a managed database.
-
-## Scope Reminder
-
-This is an AI-assisted prototype. The built-in sample scenario uses simulated descriptions and telemetry. The app does not connect to or control a physical drone, and its current security alerts are generated by deterministic Python rules rather than an external LLM.
+This is an AI-assisted prototype. The built-in sample scenario uses simulated descriptions and telemetry. The imported BLIP captions are genuine model output, but imported telemetry is unknown unless supplied. The security alerts are generated by deterministic Python rules rather than an external LLM. The app does not connect to or control a physical drone and is not certified for operational security use. SQLite data on the Render service filesystem may not survive service replacement or filesystem reset without persistent storage.
